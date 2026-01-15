@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>台灣百岳之路 - RPG 測試版</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f0f4f0; display: flex; justify-content: center; padding: 20px; }
+        #game-container { background: white; width: 600px; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .stats { display: flex; justify-content: space-between; background: #2d5a27; color: white; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+        .log { height: 200px; border: 1px solid #ccc; padding: 10px; overflow-y: scroll; background: #fafafa; margin-bottom: 20px; font-size: 14px; }
+        .actions button { padding: 10px 15px; margin-right: 10px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px; }
+        .actions button:disabled { background: #ccc; }
+        h1 { color: #2d5a27; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>🏔️ 台灣百岳之路</h1>
+    
+    <div class="stats">
+        <div>等級: <span id="level">1</span></div>
+        <div>體力: <span id="stamina">100</span>/100</div>
+        <div>金錢: $<span id="money">1000</span></div>
+        <div>經驗值: <span id="exp">0</span></div>
+    </div>
+
+    <div class="log" id="game-log">
+        歡迎來到登山世界！你現在是一名登山新手，目標是挑戰玉山。請先去鍛鍊體力並購買基本裝備。
+    </div>
+
+    <div class="actions">
+        <button onclick="exercise()">💪 在家鍛鍊 (體力-10, 經驗+5)</button>
+        <button onclick="buyGear()">🛒 買登山杖 (-$500, 難度降低)</button>
+        <button onclick="goHiking()">🚶 挑戰【合歡東峰】(需等級1)</button>
+    </div>
+</div>
+
+<script>
+    let level = 1;
+    let stamina = 100;
+    let money = 1000;
+    let exp = 0;
+    let hasGear = false;
+
+    function updateUI() {
+        document.getElementById('level').innerText = level;
+        document.getElementById('stamina').innerText = stamina;
+        document.getElementById('money').innerText = money;
+        document.getElementById('exp').innerText = exp;
+    }
+
+    function log(message) {
+        const logBox = document.getElementById('game-log');
+        logBox.innerHTML += `<br>> ${message}`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function exercise() {
+        if (stamina >= 10) {
+            stamina -= 10;
+            exp += 5;
+            log("你在家做了深蹲訓練，體力下降但經驗提升了！");
+            checkLevelUp();
+            updateUI();
+        } else {
+            log("體力不足，快去睡覺！");
+        }
+    }
+
+    function buyGear() {
+        if (money >= 500 && !hasGear) {
+            money -= 500;
+            hasGear = true;
+            log("你買了一對登山杖！現在爬山更安全了。");
+            updateUI();
+        } else if (hasGear) {
+            log("你已經有登山杖了。");
+        } else {
+            log("錢不夠...");
+        }
+    }
+
+    function goHiking() {
+        if (stamina < 40) {
+            log("體力太低了，現在上山很危險！");
+            return;
+        }
+        
+        log("開始挑戰合歡東峰...");
+        let successChance = hasGear ? 0.9 : 0.5;
+        
+        setTimeout(() => {
+            if (Math.random() < successChance) {
+                exp += 50;
+                stamina -= 40;
+                log("🎊 登頂成功！你在三角點拍了美照，獲得大量經驗。");
+            } else {
+                stamina -= 30;
+                log("❌ 天氣轉壞加上體力不支，你撤退了...");
+            }
+            checkLevelUp();
+            updateUI();
+        }, 1000);
+    }
+
+    function checkLevelUp() {
+        if (exp >= level * 50) {
+            level++;
+            exp = 0;
+            stamina = 100; // 升級補滿體力
+            log(`✨ 恭喜升級！你現在是等級 ${level} 的登山者！`);
+        }
+    }
+</script>
+
+</body>
+</html>
