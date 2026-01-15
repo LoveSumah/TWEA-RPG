@@ -2,117 +2,288 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>台灣百岳之路 - RPG 測試版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>亞成鳥：羽翼養成計畫 RPG</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
     <style>
-        body { font-family: sans-serif; background-color: #f0f4f0; display: flex; justify-content: center; padding: 20px; }
-        #game-container { background: white; width: 600px; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .stats { display: flex; justify-content: space-between; background: #2d5a27; color: white; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
-        .log { height: 200px; border: 1px solid #ccc; padding: 10px; overflow-y: scroll; background: #fafafa; margin-bottom: 20px; font-size: 14px; }
-        .actions button { padding: 10px 15px; margin-right: 10px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px; }
-        .actions button:disabled { background: #ccc; }
-        h1 { color: #2d5a27; text-align: center; }
+        /* --- 基礎設定 --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            font-family: '微軟正黑體', sans-serif;
+            background-color: #333;
+        }
+
+        /* --- UI 介面層 (固定不動) --- */
+        .ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 100;
+            pointer-events: none; /* 讓點擊穿透 */
+        }
+
+        /* 頂部進度條 */
+        .progress-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            background: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            padding: 5px;
+            border: 2px solid #fff;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 20px;
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+            border-radius: 15px;
+            transition: width 0.1s;
+        }
+        .fund-text {
+            text-align: center;
+            color: #fff;
+            font-weight: bold;
+            margin-top: 5px;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* RPG 對話框 */
+        .dialogue-box {
+            position: absolute;
+            bottom: 30px;
+            left: 5%;
+            width: 90%;
+            background: rgba(0, 0, 0, 0.8);
+            border: 4px double #fff;
+            padding: 20px;
+            color: #fff;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            pointer-events: auto; /* 允許點擊按鈕 */
+        }
+        .avatar {
+            width: 60px;
+            height: 60px;
+            background: #fff;
+            border-radius: 50%;
+            margin-right: 15px;
+            flex-shrink: 0;
+            /* 這裡之後可以放輔導員大頭照 */
+            background-image: url('https://cdn-icons-png.flaticon.com/512/4825/4825038.png'); 
+            background-size: cover;
+        }
+
+        /* 捐款按鈕 (Call to Action) */
+        .donate-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff5722;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #bf360c;
+            pointer-events: auto;
+            transition: transform 0.1s;
+        }
+        .donate-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* --- 視差場景層 --- */
+        .parallax-container {
+            position: relative;
+            height: 500vh; /* 總高度，決定捲動多長 */
+            background: linear-gradient(to bottom, #87CEEB 0%, #FFD700 50%, #1a237e 100%); /* 天空顏色變化 */
+        }
+
+        /* 通用圖層設定 */
+        .layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-repeat: no-repeat;
+            background-position: bottom center;
+            background-size: cover;
+            will-change: transform;
+        }
+
+        /* 注意：這裡用 CSS 繪製簡單圖形代替圖片。
+           實際使用時，請將 background 替換為你的圖片 URL 
+        */
+
+        /* 遠景：群山 */
+        .bg-mountains {
+            z-index: 1;
+            /* 模擬遠山 */
+            background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070&auto=format&fit=crop'); 
+            opacity: 0.6;
+            transform: scale(1.2); /* 預先放大避免穿幫 */
+        }
+
+        /* 中景：樹林 */
+        .bg-trees {
+            z-index: 2;
+            background-image: url('https://images.unsplash.com/photo-1448375240586-dfd8d3cd5e6f?q=80&w=2070&auto=format&fit=crop');
+            /* 這裡使用遮罩或去背圖效果更好，這裡僅示意 */
+            mask-image: linear-gradient(to top, black 50%, transparent 100%);
+        }
+
+        /* 近景：地面與角色 */
+        .bg-ground {
+            z-index: 3;
+            height: 20vh;
+            top: auto;
+            bottom: 0;
+            background: #4e342e; /* 土壤顏色 */
+            border-top: 5px solid #2e7d32; /* 草地 */
+        }
+
+        /* 主角 (RPG 小人) */
+        .hero {
+            position: fixed;
+            bottom: 15vh; /* 站在地面上 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 100px;
+            z-index: 4;
+            /* 簡單的小人圖示 */
+            background-image: url('https://cdn-icons-png.flaticon.com/512/1995/1995493.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+
+        /* 觸發點標記 (除錯用，正式版可隱藏) */
+        .milestone {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 2px;
+            /* background: red; */ /* 想看到觸發線就把這行打開 */
+        }
+
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <h1>🏔️ 台灣百岳之路</h1>
-    
-    <div class="stats">
-        <div>等級: <span id="level">1</span></div>
-        <div>體力: <span id="stamina">100</span>/100</div>
-        <div>金錢: $<span id="money">1000</span></div>
-        <div>經驗值: <span id="exp">0</span></div>
-    </div>
-
-    <div class="log" id="game-log">
-        歡迎來到登山世界！你現在是一名登山新手，目標是挑戰玉山。請先去鍛鍊體力並購買基本裝備。
-    </div>
-
-    <div class="actions">
-        <button onclick="exercise()">💪 在家鍛鍊 (體力-10, 經驗+5)</button>
-        <button onclick="buyGear()">🛒 買登山杖 (-$500, 難度降低)</button>
-        <button onclick="goHiking()">🚶 挑戰【合歡東峰】(需等級1)</button>
-    </div>
-</div>
-
-<script>
-    let level = 1;
-    let stamina = 100;
-    let money = 1000;
-    let exp = 0;
-    let hasGear = false;
-
-    function updateUI() {
-        document.getElementById('level').innerText = level;
-        document.getElementById('stamina').innerText = stamina;
-        document.getElementById('money').innerText = money;
-        document.getElementById('exp').innerText = exp;
-    }
-
-    function log(message) {
-        const logBox = document.getElementById('game-log');
-        logBox.innerHTML += `<br>> ${message}`;
-        logBox.scrollTop = logBox.scrollHeight;
-    }
-
-    function exercise() {
-        if (stamina >= 10) {
-            stamina -= 10;
-            exp += 5;
-            log("你在家做了深蹲訓練，體力下降但經驗提升了！");
-            checkLevelUp();
-            updateUI();
-        } else {
-            log("體力不足，快去睡覺！");
-        }
-    }
-
-    function buyGear() {
-        if (money >= 500 && !hasGear) {
-            money -= 500;
-            hasGear = true;
-            log("你買了一對登山杖！現在爬山更安全了。");
-            updateUI();
-        } else if (hasGear) {
-            log("你已經有登山杖了。");
-        } else {
-            log("錢不夠...");
-        }
-    }
-
-    function goHiking() {
-        if (stamina < 40) {
-            log("體力太低了，現在上山很危險！");
-            return;
-        }
+    <div class="ui-layer">
+        <a href="#https://www.mtschool.org/%E6%8D%90%E6%AC%BE%E6%94%AF%E6%8C%81" class="donate-btn">立即成為推手</a>
         
-        log("開始挑戰合歡東峰...");
-        let successChance = hasGear ? 0.9 : 0.5;
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="fund-text">目前募資進度：<span id="amountText">0</span> / 500,000</div>
+        </div>
+
+        <div class="dialogue-box">
+            <div class="avatar"></div>
+            <div class="text" id="dialogueText">
+                故事載入中... 請往下捲動開始旅程。
+            </div>
+        </div>
+    </div>
+
+    <div class="parallax-container">
+        <div class="layer bg-mountains" id="mountains"></div>
+        <div class="layer bg-trees" id="trees"></div>
+        <div class="layer bg-ground"></div>
         
-        setTimeout(() => {
-            if (Math.random() < successChance) {
-                exp += 50;
-                stamina -= 40;
-                log("🎊 登頂成功！你在三角點拍了美照，獲得大量經驗。");
-            } else {
-                stamina -= 30;
-                log("❌ 天氣轉壞加上體力不支，你撤退了...");
+        <div class="hero" id="hero"></div>
+
+        <div class="milestone" style="top: 0vh;"></div>    <div class="milestone" style="top: 100vh;"></div>  <div class="milestone" style="top: 250vh;"></div>  <div class="milestone" style="top: 380vh;"></div>  <div class="milestone" style="top: 480vh;"></div>  </div>
+
+    <script>
+        // 註冊 GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 1. 視差滾動效果設定 ---
+        
+        // 遠景山脈：移動得很慢 (y: 200 表示往下捲動時它只動一點點)
+        gsap.to("#mountains", {
+            y: 300, 
+            ease: "none",
+            scrollTrigger: {
+                trigger: ".parallax-container",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: true
             }
-            checkLevelUp();
-            updateUI();
-        }, 1000);
-    }
+        });
 
-    function checkLevelUp() {
-        if (exp >= level * 50) {
-            level++;
-            exp = 0;
-            stamina = 100; // 升級補滿體力
-            log(`✨ 恭喜升級！你現在是等級 ${level} 的登山者！`);
-        }
-    }
-</script>
+        // 中景樹林：移動得比山快一點
+        gsap.to("#trees", {
+            y: -200, // 往上移，製造穿越感
+            ease: "none",
+            scrollTrigger: {
+                trigger: ".parallax-container",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: true
+            }
+        });
 
+        // 主角：加上輕微的走路搖晃感
+        gsap.to("#hero", {
+            y: -10,
+            repeat: -1,
+            yoyo: true,
+            duration: 0.5,
+            ease: "power1.inOut"
+        });
+
+        // --- 2. 劇情觸發邏輯 ---
+
+        const totalHeight = document.body.scrollHeight - window.innerHeight;
+        const dialogueText = document.getElementById("dialogueText");
+        const amountText = document.getElementById("amountText");
+        const progressBar = document.getElementById("progressBar");
+
+        // 監聽滾動事件來改變文字與進度
+        window.addEventListener("scroll", () => {
+            const scrollY = window.scrollY;
+            const progress = Math.min(scrollY / totalHeight, 1); // 0 到 1 之間
+            
+            // 模擬金額 (滾動到底=50萬)
+            const currentAmount = Math.floor(progress * 500000);
+            amountText.innerText = currentAmount.toLocaleString();
+            progressBar.style.width = (progress * 100) + "%";
+
+            // RPG 劇情判斷 (根據滾動位置)
+            // 這裡對應我們之前設計的四階段
+            
+            if (currentAmount < 50000) {
+                dialogueText.innerText = "【階段一：基地】輔導員正在打包裝備。「在孩子看見山之前，我們先讓自己成為山。」";
+            } else if (currentAmount >= 50000 && currentAmount < 150000) {
+                dialogueText.innerText = "【技能解鎖】我們學會了急救與傾聽。裝備越來越齊全了！";
+            } else if (currentAmount >= 150000 && currentAmount < 300000) {
+                dialogueText.innerText = "【階段二：登山口】孩子們出現了。那雙鞋有點舊，但他準備好邁出第一步。";
+            } else if (currentAmount >= 300000 && currentAmount < 400000) {
+                dialogueText.innerText = "【階段三：關鍵挑戰】坡度變陡了。「好累，我想放棄...」這時候，需要你的一陣風推他一把！";
+                // 這裡可以用 JS 更換背景圖或變暗，模擬天氣變差
+            } else if (currentAmount >= 400000 && currentAmount < 490000) {
+                dialogueText.innerText = "【階段四：歸巢】你看！那是山頂的微光。他們互相扶持，不再是一個人。";
+            } else {
+                dialogueText.innerText = "【任務完成】50萬達成！這段路，將變成下一個孩子的起點。謝謝你，守護者。";
+                // 可以在這裡觸發煙火特效
+            }
+        });
+
+    </script>
 </body>
 </html>
